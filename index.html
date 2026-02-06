@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Mapa de Erros – ENEM | Engenharia Mecânica</title>
+
+<style>
+:root{
+  --primary:#1f2933;
+  --secondary:#c77d2a;
+  --bg:#f5f5f5;
+  --card:#ffffff;
+  --alert:#fde68a;
+}
+
+body{
+  font-family: Arial, sans-serif;
+  margin:0;
+  background:var(--bg);
+}
+
+header{
+  background:var(--primary);
+  color:white;
+  padding:30px;
+  text-align:center;
+}
+
+header h1{margin:0;}
+header p{opacity:0.9;font-style:italic;}
+
+.container{
+  max-width:1100px;
+  margin:auto;
+  padding:20px;
+}
+
+.buttons{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-bottom:20px;
+}
+
+button{
+  background:var(--secondary);
+  color:white;
+  border:none;
+  padding:10px 15px;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+button:hover{opacity:0.9;}
+
+.card{
+  background:var(--card);
+  padding:20px;
+  border-radius:10px;
+  box-shadow:0 0 10px rgba(0,0,0,.1);
+  margin-bottom:20px;
+  display:none;
+}
+
+.alert{
+  background:var(--alert);
+  padding:10px;
+  border-radius:6px;
+  font-size:14px;
+  margin-bottom:15px;
+}
+
+input, textarea, select{
+  width:100%;
+  padding:8px;
+  margin-bottom:10px;
+}
+
+textarea{resize:vertical;}
+
+.checklist label{
+  display:block;
+  margin-bottom:5px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+
+th, td{
+  border:1px solid #ccc;
+  padding:8px;
+  text-align:left;
+}
+
+th{
+  background:#eee;
+}
+
+.warning{
+  color:red;
+  font-weight:bold;
+}
+
+footer{
+  text-align:center;
+  padding:15px;
+  font-size:13px;
+  color:#555;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Mapa de Erros – ENEM</h1>
+  <p>Engenharia Mecânica | UFPE — “Eu não repito erro, eu corrijo padrão”</p>
+</header>
+
+<div class="container">
+
+<div class="buttons">
+  <button onclick="show('form')">➕ Novo Erro</button>
+  <button onclick="show('ranking')">📊 Ranking de Erros</button>
+  <button onclick="show('revisoes')">⏰ Alertas de Revisão</button>
+</div>
+
+<!-- FORM -->
+<div id="form" class="card">
+<h2>📌 Registrar erro</h2>
+
+<div class="alert">
+Preencha logo após errar uma questão. Isso garante aprendizado real.
+</div>
+
+<input id="assunto" placeholder="Assunto (ex: Função, Probabilidade)">
+<select id="materia">
+  <option>Matemática</option>
+  <option>Biologia</option>
+  <option>Física</option>
+  <option>Química</option>
+  <option>Linguagens</option>
+  <option>Humanas</option>
+</select>
+
+<select id="tipoErro">
+  <option>Conteúdo</option>
+  <option>Interpretação</option>
+  <option>Atenção</option>
+  <option>Pressa</option>
+</select>
+
+<textarea id="porque" placeholder="Por que eu errei?"></textarea>
+<textarea id="aprendi" placeholder="O que eu aprendi com esse erro?"></textarea>
+
+<label>
+<input type="checkbox" id="entendi"> Entendi de verdade
+</label>
+
+<button onclick="salvarErro()">💾 Salvar erro</button>
+</div>
+
+<!-- RANKING -->
+<div id="ranking" class="card">
+<h2>📊 Ranking de Erros por Assunto</h2>
+<table>
+<thead>
+<tr><th>Assunto</th><th>Qtd de erros</th></tr>
+</thead>
+<tbody id="rankingTabela"></tbody>
+</table>
+</div>
+
+<!-- ALERTAS -->
+<div id="revisoes" class="card">
+<h2>⏰ Assuntos que precisam revisão</h2>
+<div id="alertas"></div>
+</div>
+
+</div>
+
+<footer>
+Disciplina hoje. Aprovação amanhã.
+</footer>
+
+<script>
+let erros = JSON.parse(localStorage.getItem("erros")) || [];
+
+function show(id){
+  document.querySelectorAll('.card').forEach(c=>c.style.display='none');
+  document.getElementById(id).style.display='block';
+  if(id==="ranking") gerarRanking();
+  if(id==="revisoes") gerarAlertas();
+}
+
+function salvarErro(){
+  const erro = {
+    assunto: assunto.value,
+    materia: materia.value,
+    tipo: tipoErro.value,
+    porque: porque.value,
+    aprendi: aprendi.value,
+    entendi: entendi.checked,
+    data: new Date().toISOString()
+  };
+
+  erros.push(erro);
+  localStorage.setItem("erros", JSON.stringify(erros));
+  alert("Erro salvo com sucesso!");
+  document.querySelectorAll("input, textarea").forEach(e=>e.value="");
+}
+
+function gerarRanking(){
+  const contagem = {};
+  erros.forEach(e=>{
+    contagem[e.assunto] = (contagem[e.assunto]||0)+1;
+  });
+
+  rankingTabela.innerHTML="";
+  Object.entries(contagem)
+    .sort((a,b)=>b[1]-a[1])
+    .forEach(([assunto,qtd])=>{
+      rankingTabela.innerHTML += `<tr><td>${assunto}</td><td>${qtd}</td></tr>`;
+    });
+}
+
+function gerarAlertas(){
+  alertas.innerHTML="";
+  const mapa={};
+
+  erros.forEach(e=>{
+    if(!mapa[e.assunto]) mapa[e.assunto]=[];
+    mapa[e.assunto].push(e);
+  });
+
+  Object.entries(mapa).forEach(([assunto,lista])=>{
+    const naoEntendidos = lista.filter(e=>!e.entendi).length;
+    if(naoEntendidos>=2){
+      alertas.innerHTML += `<p class="warning">⚠ ${assunto} precisa revisão (${naoEntendidos} erros não consolidados)</p>`;
+    }
+  });
+
+  if(alertas.innerHTML===""){
+    alertas.innerHTML="<p>✅ Nenhum assunto crítico no momento.</p>";
+  }
+}
+</script>
+
+</body>
+</html>
